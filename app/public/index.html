@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Lost & Found</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --surface: #ffffff; --text: #172033; --muted: #667085; --line: #e4e8f0;
+    --brand: #4f46e5; --brand-dark: #4338ca; --lost: #e5484d; --lost-bg: #fdecec;
+    --found: #12a05c; --found-bg: #e5f6ed; --shadow: 0 2px 12px rgba(23,32,51,.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1320; --surface: #181d2e; --text: #e8ebf5; --muted: #98a2b8; --line: #2a3148;
+      --brand: #7c78f5; --brand-dark: #6c68ea; --lost: #ff6b70; --lost-bg: #3a1d24;
+      --found: #3ccf84; --found-bg: #14301f; --shadow: 0 2px 12px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  button, input, textarea { font: inherit; color: inherit; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+  /* Header */
+  header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+  .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--brand); display: grid; place-items: center; color: #fff; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font-weight: 600; transition: background .15s, transform .05s; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-primary:disabled { opacity: .6; cursor: wait; }
+  .btn-ghost { background: transparent; border-color: var(--line); }
+  .btn-ghost:hover { background: var(--bg); }
+
+  /* Hero */
+  .hero { padding: 48px 0 28px; text-align: center; }
+  .hero h1 { font-size: clamp(28px, 5vw, 42px); letter-spacing: -.02em; line-height: 1.15; }
+  .hero p { color: var(--muted); margin: 12px auto 24px; max-width: 520px; font-size: 17px; }
+  .search { position: relative; max-width: 560px; margin: 0 auto; }
+  .search svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search input { width: 100%; padding: 15px 16px 15px 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); font-size: 16px; }
+  .search input:focus, .field input:focus, .field textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0 28px; }
+  .tab { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 14px; }
+  .tab .count { margin-left: 6px; color: var(--muted); font-weight: 500; }
+  .tab[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .tab[aria-selected="true"] .count { color: #fff; opacity: .85; }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; padding-bottom: 60px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .15s; }
+  .card:hover { transform: translateY(-3px); }
+  .thumb { height: 170px; background: var(--bg); position: relative; display: grid; place-items: center; color: var(--muted); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge { position: absolute; top: 12px; left: 12px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .badge.lost { background: var(--lost-bg); color: var(--lost); }
+  .badge.found { background: var(--found-bg); color: var(--found); }
+  .card-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card-title { font-size: 18px; font-weight: 700; }
+  .card-desc { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+  .meta svg { flex: none; }
+  .meta strong { color: var(--text); font-weight: 600; word-break: break-all; }
+  .card-actions { margin-top: auto; padding-top: 10px; display: flex; gap: 8px; }
+  .card-actions .btn { flex: 1; padding: 9px 12px; font-size: 14px; }
+
+  /* States */
+  .empty { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty h3 { color: var(--text); margin-bottom: 6px; font-size: 20px; }
+  .skeleton { height: 330px; border-radius: 16px; background: linear-gradient(90deg, var(--surface) 25%, var(--line) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* Modal */
+  dialog { border: 0; border-radius: 20px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(10,14,28,.55); backdrop-filter: blur(2px); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px 0; }
+  .modal-head h2 { font-size: 20px; }
+  .icon-btn { background: none; border: 0; cursor: pointer; font-size: 26px; line-height: 1; color: var(--muted); padding: 4px 8px; }
+  form { padding: 16px 24px 24px; display: grid; gap: 14px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { text-align: center; padding: 11px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; }
+  .seg input:checked + label.l { background: var(--lost-bg); border-color: var(--lost); color: var(--lost); }
+  .seg input:checked + label.f { background: var(--found-bg); border-color: var(--found); color: var(--found); }
+  .seg input:focus-visible + label { outline: 2px solid var(--brand); }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 600; }
+  .field input[type=text], .field textarea { padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); width: 100%; }
+  .field textarea { min-height: 84px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 16px; text-align: center; color: var(--muted); cursor: pointer; font-size: 14px; position: relative; overflow: hidden; }
+  .drop:hover { border-color: var(--brand); }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop img { max-height: 150px; border-radius: 8px; display: none; margin: 0 auto 8px; }
+  .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+  /* Toast + footer */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 80px); background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-weight: 600; font-size: 14px; opacity: 0; transition: all .25s; z-index: 50; max-width: calc(100vw - 32px); }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  footer { border-top: 1px solid var(--line); padding: 20px 0; text-align: center; color: var(--muted); font-size: 13px; }
+  @media (max-width: 520px) { .row { grid-template-columns: 1fr; } .btn-label { display: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="logo">
+      <span class="logo-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+      Campus Lost &amp; Found
+    </div>
+    <button class="btn btn-primary" id="openForm">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="btn-label">Report an item</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Lost something on campus?<br>Found something?</h1>
+    <p>Post it here so it can find its way back to its owner.</p>
+    <div class="search">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search by item, place or description" autocomplete="off">
+    </div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="" aria-selected="true">All<span class="count" id="c-all">0</span></button>
+    <button class="tab" role="tab" data-t="lost" aria-selected="false">Lost<span class="count" id="c-lost">0</span></button>
+    <button class="tab" role="tab" data-t="found" aria-selected="false">Found<span class="count" id="c-found">0</span></button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>Campus Lost &amp; Found &middot; Served by <span id="host">...</span></footer>
+
+<dialog id="dlg">
+  <div class="modal-head">
+    <h2>Report an item</h2>
+    <button class="icon-btn" id="closeForm" aria-label="Close">&times;</button>
+  </div>
+  <form id="f">
+    <div class="seg">
+      <input type="radio" name="type" id="t-lost" value="lost" checked>
+      <label class="l" for="t-lost">I lost something</label>
+      <input type="radio" name="type" id="t-found" value="found">
+      <label class="f" for="t-found">I found something</label>
+    </div>
+    <div class="field">
+      <label for="title">Item name *</label>
+      <input type="text" id="title" name="title" maxlength="120" placeholder="e.g. Black leather wallet" required>
+    </div>
+    <div class="field">
+      <label for="description">Description</label>
+      <textarea id="description" name="description" placeholder="Colour, brand, marks, what is inside..."></textarea>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="location">Location</label>
+        <input type="text" id="location" name="location" maxlength="120" placeholder="e.g. Library, Block B">
+      </div>
+      <div class="field">
+        <label for="contact">Contact</label>
+        <input type="text" id="contact" name="contact" maxlength="120" placeholder="Phone or email">
+      </div>
+    </div>
+    <div class="field">
+      <label>Photo (optional, max 5 MB)</label>
+      <div class="drop">
+        <img id="preview" alt="Preview">
+        <span id="dropText">Click to choose a photo</span>
+        <input type="file" id="image" name="image" accept="image/*">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-ghost" id="cancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="submit">Post item</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  let items = [];
+  let activeTab = '';
+
+  // Small DOM helper (builds elements safely, no innerHTML with user data)
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'class') e.className = v;
+      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null) e.append(kid);
+    return e;
+  }
+
+  const ICON = {
+    pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    user: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    image: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg>'
+  };
+  // Icons are static trusted strings, not user input
+  function icon(name) { const s = h('span'); s.innerHTML = ICON[name]; s.style.display = 'inline-flex'; return s; }
+
+  function timeAgo(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const sec = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (sec < 60) return 'just now';
+    const min = Math.floor(sec / 60); if (min < 60) return min + (min === 1 ? ' minute ago' : ' minutes ago');
+    const hr = Math.floor(min / 60); if (hr < 24) return hr + (hr === 1 ? ' hour ago' : ' hours ago');
+    const day = Math.floor(hr / 24); if (day < 30) return day + (day === 1 ? ' day ago' : ' days ago');
+    return d.toLocaleDateString();
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function showSkeleton() {
+    const g = $('#grid');
+    g.replaceChildren(...[1, 2, 3].map(() => h('div', { class: 'skeleton' })));
+  }
+
+  function render() {
+    $('#c-all').textContent = items.length;
+    $('#c-lost').textContent = items.filter(i => i.type === 'lost').length;
+    $('#c-found').textContent = items.filter(i => i.type === 'found').length;
+
+    const shown = activeTab ? items.filter(i => i.type === activeTab) : items;
+    const g = $('#grid');
+    g.replaceChildren();
+
+    if (!shown.length) {
+      g.append(h('div', { class: 'empty' },
+        h('h3', {}, 'Nothing here yet'),
+        h('p', {}, 'No items match your search. Be the first to report one.')));
+      return;
+    }
+    for (const it of shown) g.append(card(it));
+  }
+
+  function card(it) {
+    const thumb = h('div', { class: 'thumb' });
+    if (it.image_url) thumb.append(h('img', { src: it.image_url, alt: it.title, loading: 'lazy' }));
+    else thumb.append(icon('image'));
+    thumb.append(h('span', { class: 'badge ' + it.type }, it.type));
+
+    const body = h('div', { class: 'card-body' }, h('div', { class: 'card-title' }, it.title));
+    if (it.description) body.append(h('div', { class: 'card-desc' }, it.description));
+    if (it.location) body.append(h('div', { class: 'meta' }, icon('pin'), h('span', {}, it.location)));
+    if (it.contact) body.append(h('div', { class: 'meta' }, icon('user'), h('strong', {}, it.contact)));
+    body.append(h('div', { class: 'meta' }, icon('clock'), h('span', {}, timeAgo(it.created_at))));
+
+    const actions = h('div', { class: 'card-actions' });
+    if (it.contact) {
+      actions.append(h('button', { class: 'btn btn-ghost', onclick: () => copyContact(it.contact) }, 'Copy contact'));
+    }
+    actions.append(h('button', { class: 'btn btn-primary', onclick: () => resolveItem(it) },
+      it.type === 'lost' ? 'I found it' : 'Returned'));
+    body.append(actions);
+
+    return h('article', { class: 'card' }, thumb, body);
+  }
+
+  async function copyContact(text) {
+    try { await navigator.clipboard.writeText(text); toast('Contact copied'); }
+    catch { toast('Contact: ' + text); }
+  }
+
+  async function resolveItem(it) {
+    const msg = it.type === 'lost'
+      ? 'Mark this item as recovered? It will be removed from the list.'
+      : 'Mark this item as returned to its owner? It will be removed from the list.';
+    if (!confirm(msg)) return;
+    try {
+      const res = await fetch('/api/items/' + it.id + '/resolve', { method: 'PATCH' });
+      if (!res.ok) throw new Error();
+      toast('Marked as resolved');
+      load(false);
+    } catch { toast('Could not update the item. Try again.'); }
+  }
+
+  async function load(withSkeleton = true) {
+    if (withSkeleton) showSkeleton();
+    try {
+      const q = $('#q').value.trim();
+      const res = await fetch('/api/items?q=' + encodeURIComponent(q));
+      if (!res.ok) throw new Error();
+      items = await res.json();
+      render();
+    } catch {
+      $('#grid').replaceChildren(h('div', { class: 'empty' },
+        h('h3', {}, 'Something went wrong'),
+        h('p', {}, 'Could not load items. Please refresh the page.')));
+    }
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+    activeTab = btn.dataset.t;
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+    render();
+  }));
+
+  // Search (debounced)
+  let searchTimer;
+  $('#q').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => load(false), 250); });
+
+  // Modal
+  const dlg = $('#dlg');
+  const form = $('#f');
+  function resetPreview() {
+    $('#preview').style.display = 'none';
+    $('#preview').removeAttribute('src');
+    $('#dropText').textContent = 'Click to choose a photo';
+  }
+  $('#openForm').addEventListener('click', () => dlg.showModal());
+  $('#closeForm').addEventListener('click', () => dlg.close());
+  $('#cancel').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => { form.reset(); resetPreview(); });
+
+  $('#image').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) { resetPreview(); return; }
+    if (file.size > 5 * 1024 * 1024) { toast('Photo must be under 5 MB'); e.target.value = ''; resetPreview(); return; }
+    $('#preview').src = URL.createObjectURL(file);
+    $('#preview').style.display = 'block';
+    $('#dropText').textContent = file.name;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('#submit');
+    btn.disabled = true;
+    btn.textContent = 'Posting...';
+    try {
+      const res = await fetch('/api/items', { method: 'POST', body: new FormData(form) });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Could not post the item');
+      }
+      dlg.close();
+      toast('Item posted successfully');
+      load(false);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Post item';
+    }
+  });
+
+  // Which server answered (shows load balancing in the demo)
+  fetch('/api/whoami').then(r => r.json()).then(d => { $('#host').textContent = d.host; }).catch(() => {});
+
+  load();
+</script>
+</body>
+</html>
